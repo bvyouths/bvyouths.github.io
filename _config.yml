@@ -1,0 +1,8 @@
+# GitHub Pages (Jekyll) settings.
+# Files listed here stay in the repository but are not published on the website.
+# Pages have no front matter, so Jekyll serves them unchanged.
+exclude:
+  - code.gs
+  - HANDOVER.md
+  - ARCHITECTURE.md
+  - README.md

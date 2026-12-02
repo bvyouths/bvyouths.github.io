@@ -38,6 +38,7 @@ This note is for whoever maintains the website next. It covers how the site is b
 ├── committee.html        /committee: committee grid from the sheet. Under "About us" in the menu, in the footer; noindex
 ├── 404.html              "Page not found" page (GitHub Pages shows it automatically)
 ├── CNAME                 Custom domain for GitHub Pages (bvyouths.com). Don't delete
+├── _config.yml           Files kept off the website (code.gs and the .md docs). Add any new repo-only file here
 ├── code.gs               Google Apps Script source for the API (copy of what runs in Google)
 ├── partials/
 │   ├── header.html       Shared header / navigation for every page
@@ -311,4 +312,4 @@ Then open http://localhost:4000. `serve` maps `/events` to `events.html` and sho
 - The old `kenneth` branch can be deleted.
 - Photo consent: the Home and About photos show committee members; the Collaborate photo shows children. Confirm consent before launch (asked in Website Review 2).
 - `README.md` has a quick start and the sheet columns `code.gs` creates; `ARCHITECTURE.md` covers architecture, services, security and rollback. This file remains the full guide.
-- This file is public: the repository is public, and GitHub Pages may also serve it at `/HANDOVER`. Don't add passwords or private details here.
+- This file is public: the repository is public. `_config.yml` stops GitHub Pages publishing it (and `code.gs`, `README.md`, `ARCHITECTURE.md`) on the website, but anyone can still read it on GitHub. Don't add passwords or private details here.

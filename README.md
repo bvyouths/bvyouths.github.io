@@ -50,6 +50,7 @@ static/scripts/     script.js (partials, menu), api.js (API URL, shared helpers)
 static/images/      Logo, favicon, built-in photos (shown if the sheet can't be reached)
 code.gs             Copy of the Google Apps Script API
 CNAME               Custom domain (bvyouths.com). Don't delete
+_config.yml         Keeps code.gs and the .md docs off the website (still public on GitHub)
 ```
 
 ---
