@@ -6,12 +6,14 @@
  *   .../exec?type=past       → "Past events"
  *   .../exec?type=gallery    → "Gallery" (also feeds the home page slideshow)
  *   .../exec?type=committee  → "Committee" (shown members only, for the /committee grid)
- *   add &nocache=1 (or ?nocache=1) to skip the 5-minute cache after editing the sheet
+ * Responses are cached for 5 minutes. To show sheet edits straight away, use the
+ * sheet's menu: Website → Refresh website now (editors only; visitors can't skip the cache).
  *
  * Columns (row 1 headers, any order; capitals and extra spaces don't matter).
  * The tabs and columns below — only the ones the website uses — are created
- * automatically if missing (or run setUpSheets() from the editor). Nothing else is
- * ever added, and nothing is deleted or reordered; other columns are just ignored.
+ * automatically if missing when an editor opens the sheet, or via
+ * Website → Set up tabs and columns. Website visitors never cause changes to the sheet.
+ * Nothing else is ever added, and nothing is deleted or reordered; other columns are ignored.
  *   Upcoming events: Date | Time | Location | Price | Event Name | Description | Link | Volunteer Link | Poster | Type
  *   Past events:     Hero Image | Event Name | Event Date | Event Type | Event Description
  *   Gallery:         Image | Event Name | Description | Label | Homepage Header | Page Photo
@@ -67,34 +69,26 @@ const TABS = {
 };
 const CHECKBOX_HEADERS = ['show', 'homepage header'];
 const CACHE_SECONDS = 300; // sheet edits show on the site within 5 minutes
-const CACHE_KEY = 'site_v9'; // change this to clear the cache after editing the script
+const CACHE_KEY = 'site_v10'; // change this to clear the cache after editing the script
 
 const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const MONTHS_FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
                      'august', 'september', 'october', 'november', 'december'];
 
+const TYPES = ['upcoming', 'past', 'gallery', 'committee'];
+
 function doGet(e) {
   const params = (e && e.parameter) || {};
-  const type = ['past', 'gallery', 'committee'].indexOf(params.type) !== -1 ? params.type : 'upcoming';
-  const cacheKey = CACHE_KEY + '_' + type;
+  const type = TYPES.indexOf(params.type) > 0 ? params.type : 'upcoming';
   let body;
   try {
-    const cache = CacheService.getScriptCache();
-    body = params.nocache === '1' ? null : cache.get(cacheKey);
-
-    if (!body) {
-      ensureSheets_();
-      let data;
-      if (type === 'past') data = { events: getPastEvents_() };
-      else if (type === 'gallery') data = { photos: getGallery_() };
-      else if (type === 'committee') data = { members: getCommittee_() };
-      else data = { events: getUpcomingEvents_() };
-      data.updated = new Date().toISOString();
-      body = JSON.stringify(data);
-      cache.put(cacheKey, body, CACHE_SECONDS);
-    }
+    // Visitors always get the cached copy when there is one. Only editors can refresh it
+    // early (Website menu), so nobody can force the slow sheet read over and over.
+    body = CacheService.getScriptCache().get(CACHE_KEY + '_' + type) || buildAndCache_(type);
   } catch (err) {
-    body = JSON.stringify({ error: String(err && err.message ? err.message : err) });
+    // Details go to Apps Script → Executions, not to the visitor
+    console.error('doGet ' + type + ': ' + (err && err.stack ? err.stack : err));
+    body = JSON.stringify({ error: 'Could not load data' });
   }
 
   return ContentService
@@ -102,7 +96,41 @@ function doGet(e) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Run this from the Apps Script editor to create the tabs and columns straight away. */
+/** Reads one tab, caches the JSON for CACHE_SECONDS and returns it. Never writes to the sheet. */
+function buildAndCache_(type) {
+  let data;
+  if (type === 'past') data = { events: getPastEvents_() };
+  else if (type === 'gallery') data = { photos: getGallery_() };
+  else if (type === 'committee') data = { members: getCommittee_() };
+  else data = { events: getUpcomingEvents_() };
+  data.updated = new Date().toISOString();
+  const body = JSON.stringify(data);
+  CacheService.getScriptCache().put(CACHE_KEY + '_' + type, body, CACHE_SECONDS);
+  return body;
+}
+
+/** Runs when an editor opens the sheet: adds the Website menu and any missing tabs/columns. */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Website')
+    .addItem('Refresh website now', 'refreshWebsite')
+    .addItem('Set up tabs and columns', 'setUpSheets')
+    .addToUi();
+  try {
+    ensureSheets_();
+  } catch (err) {
+    console.warn('onOpen could not check the columns: ' + err); // use the menu item instead
+  }
+}
+
+/** Website → Refresh website now: rebuilds every cached response so sheet edits show straight away. */
+function refreshWebsite() {
+  ensureSheets_();
+  TYPES.forEach(buildAndCache_);
+  SpreadsheetApp.getActiveSpreadsheet().toast('The website now shows the latest sheet.', 'Website', 5);
+}
+
+/** Website → Set up tabs and columns (or run from the Apps Script editor). */
 function setUpSheets() {
   ensureSheets_();
 }

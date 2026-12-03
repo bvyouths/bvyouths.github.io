@@ -57,9 +57,10 @@ _config.yml         Keeps code.gs and the .md docs off the website (still public
 
 ## Sheet columns created by `code.gs`
 
-When the API is called, or when you run `setUpSheets` in the Apps Script editor (function dropdown → Run), `code.gs` checks the sheet for the four tabs below. It creates any missing tab, and adds any missing column to the right of the last header.
+When an editor opens the sheet, or uses **Website → Set up tabs and columns** in the sheet's menu, `code.gs` checks the sheet for the four tabs below. It creates any missing tab, and adds any missing column to the right of the last header.
 
 - **Only these columns are ever created**: the ones the website reads (`TABS` at the top of `code.gs`). Nothing else is added.
+- **Website visitors never change the sheet.** Columns are only created by an editor opening the sheet or using the menu.
 - **Nothing is deleted, moved or renamed.** Other columns you add are ignored.
 - **Headers** are matched ignoring capitals and extra spaces, and can be in any order. Created headers are bold, and row 1 is frozen.
 - **Formatting:** created columns are plain text, so `6.30pm` or `$5/pax` stay as typed. The two checkbox columns are the exception.
@@ -117,6 +118,6 @@ Shown newest first, which is **bottom row first**. Rows without an image are ski
 
 **Images:** paste a link, not an image inserted into a cell. Google Drive files must be shared as "Anyone with the link".
 
-**Changes take up to 5 minutes to appear,** because the API caches each response. To see an edit straight away, open the API link with `nocache=1`, e.g. `…/exec?type=gallery&nocache=1`. The full API address and endpoints are in [HANDOVER.md §4](HANDOVER.md#4-sheet--website-the-api).
+**Changes take up to 5 minutes to appear,** because the API caches each response. To see an edit straight away, use **Website → Refresh website now** (menu in the Google Sheet). The full API address and endpoints are in [HANDOVER.md §4](HANDOVER.md#4-sheet--website-the-api).
 
 **Adding or removing a column the website uses:** update `TABS` and the matching `readTab_()` call in `code.gs` together, then redeploy. This keeps the auto-created columns limited to the ones the site actually reads.

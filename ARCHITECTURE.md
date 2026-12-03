@@ -139,7 +139,7 @@ No manifest or lockfile: there are no npm or Apps Script libraries. Third-party 
 - **Data that must never be logged or exposed:** details of committee members with Show unticked (filtered in `code.gs` so they never reach the browser); anything in sheet columns the site doesn't read; account credentials of any kind.
 - **How to delete a person's data on request:**
   1. Delete or untick their row in the sheet (Committee: untick Show or delete the row; Gallery / events: delete the row).
-  2. Open the matching `?nocache=1` API link so the 5-minute cache is refreshed (HANDOVER.md §4).
+  2. In the sheet, use Website → Refresh website now so the 5-minute cache is rebuilt (HANDOVER.md §4).
   3. Delete the Drive file or stop sharing it.
   4. If they appear in a built-in photo in `static/images/photos/`, replace the file. It remains in git history; removing it fully needs a history rewrite and force-push, which should be agreed first.
   5. Visitors' browsers may keep the old gallery list until their next visit refreshes it.
@@ -169,7 +169,7 @@ No manifest or lockfile: there are no npm or Apps Script libraries. Third-party 
 | **How a release happens** | **Site:** push to the branch GitHub Pages serves; it redeploys in about 1–2 minutes. Normal flow: commit to `staging`, open a PR `staging → main`, merge. **API:** paste `code.gs` into the sheet's Apps Script editor → Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy. Don't choose "New deployment": that changes the URL and `API_URL` would need updating. |
 | **Who can deploy** | Site: anyone with write access to the GitHub repo. API: owner or editors of the Apps Script project. _Names to confirm._ |
 | **Build steps** | None: static files. |
-| **Rollback procedure** | **Site:** `git revert <commit>` on the served branch and push (or revert the PR on GitHub). **API:** Apps Script → Deploy → Manage deployments → ✏️ Edit → choose the previous version number → Deploy. The URL stays the same. Then open the `?nocache=1` links so the cache doesn't serve the bad version. |
+| **Rollback procedure** | **Site:** `git revert <commit>` on the served branch and push (or revert the PR on GitHub). **API:** Apps Script → Deploy → Manage deployments → ✏️ Edit → choose the previous version number → Deploy. The URL stays the same. Then use Website → Refresh website now in the sheet so the cache doesn't serve the bad version. |
 | **Environments and differences** | One environment. During testing, `staging` is served at the production URL behind Cloudflare Access. The Apps Script API and the sheet are shared by every branch and local copy, so an API change affects everyone at once. |
 | **Local development setup** | Node.js (any current LTS) for the preview server. From the repo root run `npx serve -l 4000`, then open http://localhost:4000. A server is required because partials are fetched and links have no `.html`; `python3 -m http.server` breaks the `/events`-style links. Local pages use the live API and sheet. |
 | **Testing** | No automated tests or CI. Check changes by hand in the browser at phone, tablet and laptop widths. `code.gs` has been tested in Node with stand-ins for Google's services, but that harness isn't in the repo. Not covered: cross-browser testing, accessibility audits, API contract tests. |
@@ -185,7 +185,7 @@ No manifest or lockfile: there are no npm or Apps Script libraries. Third-party 
 | **Alerts** | None. Problems are found when someone notices the site. |
 | **Scheduled jobs** | None. Planned: time and on-edit Apps Script triggers to keep the cache warm (§8). |
 | **Usage limits and quotas** | Apps Script consumer quotas, e.g. daily URL-fetch and execution-time limits; the 5-minute cache keeps sheet reads low. CacheService: 6-hour maximum, 100 KB per value. GitHub Pages: 1 GB site size, soft 100 GB/month bandwidth. Elfsight: plan limits on widget views. Google Drive thumbnails: not documented as a CDN and may be rate-limited under heavy traffic. |
-| **Common failures and fixes** | Sheet edit not showing → 5-minute cache → open the `?nocache=1` link. Image missing → Drive file not shared "Anyone with the link", or inserted into a cell instead of linked → share the file or use a link. "We couldn't load…" → API error or wrong URL → open `/exec` and read `error`; check tab and header names, and that `API_URL` matches the deployment. New column ignored → Apps Script not redeployed → redeploy a new version. Header/footer missing locally → file opened directly → use `npx serve`. Full table in HANDOVER.md §10. |
+| **Common failures and fixes** | Sheet edit not showing → 5-minute cache → Website → Refresh website now in the sheet. Image missing → Drive file not shared "Anyone with the link", or inserted into a cell instead of linked → share the file or use a link. "We couldn't load…" → API error or wrong URL → Apps Script → Executions shows the real error (visitors only see `Could not load data`); check tab and header names, and that `API_URL` matches the deployment. New column ignored → Apps Script not redeployed → redeploy a new version. Header/footer missing locally → file opened directly → use `npx serve`. Full table in HANDOVER.md §10. |
 
 ---
 

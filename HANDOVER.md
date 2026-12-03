@@ -6,7 +6,7 @@ Last updated: 16 Nov 2026
 > - **`main` is an older copy.** It hasn't had the latest work merged in yet.
 > - **All edits are on `staging`.** Make new changes there; GitHub Pages is currently serving `staging` for testing.
 > - **Website Review 3 is applied on `staging`** (16 Nov 2026): member profiles removed, scrolling banner removed, "Get involved" menu link, Committee under "About us", home page slideshow, two sign-up buttons per event, new fonts, wording changes. See §11 for what was decided.
-> - **The deployed Apps Script is behind the repo's `code.gs`** (as of 16 Nov 2026). Paste the current `code.gs` into Apps Script and deploy a new version (see §4) to get: Page Photo for the About / Get involved photos, and only-needed-columns auto-creation.
+> - **The deployed Apps Script is behind the repo's `code.gs`** (as of 3 Dec 2026). The repo version adds the sheet's **Website** menu (refresh / set up columns), stops visitors forcing a fresh sheet read (`nocache=1` removed), stops visitor requests changing the sheet, and hides internal error details. A **new deployment** (new URL) is planned: update `API_URL` in `api.js` and the URL in §4 when it happens, and archive the old deployment only after the site is switched.
 > - **Still open from Review 3:** who appears on the Committee page (office bearers only, or every member). The site shows whoever is listed in the Committee tab with Show ticked, so this is a content decision, not a code change.
 
 This note is for whoever maintains the website next. It covers how the site is built, how events, the gallery and the committee are managed through Google Sheets, the decisions we made and why, and the usual tasks.
@@ -103,10 +103,9 @@ https://script.google.com/macros/s/AKfycbyZ_Sp_VuXyBVqNtekwKcshiGuwXohG6PH-J7k9g
 | `…/exec?type=past` | Past events, newest first |
 | `…/exec?type=gallery` | Gallery photos, newest first; `homepage: true` marks the slideshow photos; `pages` lists pages that use the photo (e.g. `["/about"]`) |
 | `…/exec?type=committee` | Shown members only: name, position, image, appointments |
-| add `nocache=1` | Reads the sheet fresh and refreshes the cache (see below) |
 
 ### Sheet tabs and columns
-Row 1 must hold the headers. They can be in any order, and capitals and extra spaces are ignored. **The script creates missing tabs and columns, but only the ones the website reads** (listed below, and in `TABS` at the top of `code.gs`). It runs when the API is called, or straight away via `setUpSheets` (function dropdown → Run). It never adds anything else, and never deletes, moves or renames columns. Columns it creates are plain text (so `6.30pm` or `$5/pax` stay as typed); **Show** and **Homepage Header** get checkboxes. If you add a column yourself, format Time and Price as plain text (Format → Number → Plain text).
+Row 1 must hold the headers. They can be in any order, and capitals and extra spaces are ignored. **The script creates missing tabs and columns, but only the ones the website reads** (listed below, and in `TABS` at the top of `code.gs`). It runs when an editor opens the sheet, or straight away via **Website → Set up tabs and columns**. Website visitors never cause changes to the sheet. It never adds anything else, and never deletes, moves or renames columns. Columns it creates are plain text (so `6.30pm` or `$5/pax` stay as typed); **Show** and **Homepage Header** get checkboxes. If you add a column yourself, format Time and Price as plain text (Format → Number → Plain text).
 
 **`Upcoming events`**: `Date | Time | Location | Price | Event Name | Description | Link | Volunteer Link | Poster | Type`
 - **Time** and **Price** are plain text, shown exactly as typed on one line: `Time · Location · Price` (e.g. `6.30pm to 9.30pm · Leng Kee CC · $5/pax`).
@@ -147,21 +146,18 @@ Row 1 must hold the headers. They can be in any order, and capitals and extra sp
 ### Caching (why sheet edits don't show instantly)
 - **Reading the sheet is the slow step** (it was ~9 s for the gallery when the cache had expired). `readTab_()` in `code.gs` fetches link details (rich text, formulas) only for the columns that hold links or images, once per column, rather than for every cell. Keep it that way when adding columns.
 - The script caches each response for **5 minutes** (`CACHE_SECONDS` in `code.gs`). Each request type is cached separately.
-- To show changes immediately, add `nocache=1` to the matching request, e.g.:
-  - Upcoming: `…/exec?nocache=1`
-  - Past: `…/exec?type=past&nocache=1`
-  - Gallery: `…/exec?type=gallery&nocache=1`
-  - Committee grid: `…/exec?type=committee&nocache=1`
-- After changing `code.gs` itself, bump `CACHE_KEY` (currently `site_v8`; e.g. → `site_v9`) so old cached data is dropped.
+- To show changes immediately, use **Website → Refresh website now** (menu in the Google Sheet). It rebuilds all four cached responses, so the site shows the latest sheet straight away. Only sheet editors see the menu (it appears a few seconds after the sheet opens).
+- Visitors can't skip the cache: the old `nocache=1` option was removed (security audit, Dec 2026), so nobody can force the slow sheet read over and over.
+- After changing `code.gs` itself, bump `CACHE_KEY` (currently `site_v10`; e.g. → `site_v11`) so old cached data is dropped.
 - **The browser also remembers the gallery list** (`localStorage`, key `bvyn:type=gallery`), so the gallery and slideshow appear straight away on repeat visits and then update if the sheet has changed. A visitor may briefly see the previous list before it refreshes.
 
 ### Updating the Apps Script (important)
 `code.gs` in this repo is only a **copy**. The version that actually runs lives in the Google Sheet's Apps Script project (Extensions → Apps Script).
 1. Paste the updated `code.gs` into the Apps Script editor and save.
-2. Optional: run `setUpSheets` once (function dropdown → Run) to add any new columns straight away.
+2. Optional: reload the sheet (or use Website → Set up tabs and columns) to add any new columns straight away. The first time, Google asks you to authorise the menu.
 3. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.**
    This **keeps the same URL**. Choosing "New deployment" instead creates a new URL, and you would then need to update `API_URL` in `api.js`.
-4. Open the `?nocache=1` links to confirm the JSON looks right.
+4. Use Website → Refresh website now, then open the `/exec` links to confirm the JSON looks right.
 
 ### Testing code.gs without the sheet
 `code.gs` has no external dependencies besides Google's services, so it can be run in Node with small stand-ins for `SpreadsheetApp`, `CacheService` etc. to check the JSON output (this was done for the Review 1 v2 and Review 3 changes, and to confirm the script only ever adds the columns it reads).
@@ -234,7 +230,7 @@ Then open http://localhost:4000. `serve` maps `/events` to `events.html` and sho
 
 | Task | Where |
 |---|---|
-| Add / edit / remove an upcoming event | Google Sheet → `Upcoming events`. Then open the `?nocache=1` link. |
+| Add / edit / remove an upcoming event | Google Sheet → `Upcoming events`. Then Website → Refresh website now. |
 | Mark an event as a volunteering opportunity | `Upcoming events` → Type = `Volunteering Opportunity` |
 | Give an event a "Volunteer" button | `Upcoming events` → paste the volunteer sign-up link in Volunteer Link |
 | Add a past event | `Past events` (at the **bottom**) |
@@ -258,14 +254,14 @@ Then open http://localhost:4000. `serve` maps `/events` to `events.html` and sho
 
 | Symptom | Likely cause / fix |
 |---|---|
-| New sheet row doesn't appear | 5-minute cache. Open the matching `nocache=1` link. For upcoming events, also check the date isn't in the past. |
+| New sheet row doesn't appear | 5-minute cache. Use Website → Refresh website now in the sheet. For upcoming events, also check the date isn't in the past. |
 | Image doesn't show | Check the link is on the right row and the Drive file is shared "Anyone with the link". Images inserted into cells don't work: use a link. Check there's no **second** empty column with the same header at the far right (the script adds one if it can't find the header). |
 | Member missing from /committee | Show isn't ticked, or Name is blank. |
 | Home page slideshow shows only the committee photo | No Gallery photo has Homepage Header ticked, the ticked photos' Drive files aren't shared, or the column header in the sheet is spelt differently, or the Apps Script hasn't been redeployed since the column was added. |
 | About / Get involved shows the built-in photo, not the chosen one | Page Photo isn't exactly `/about` / `/collaborate` (capitals and slashes don't matter), the Drive file isn't shared, or the column header in the sheet is spelt differently, or the Apps Script hasn't been redeployed since the column was added. |
 | No "Volunteer" button | Volunteer Link is empty or isn't a link, or the column header in the sheet is spelt differently, or the Apps Script hasn't been redeployed since the column was added. |
 | Gallery shows an old list for a moment | The browser shows its remembered list first, then updates. The sheet's 5-minute cache also applies. |
-| "We couldn't load …" | The API returned an error or the URL is wrong. Open the `/exec` URL directly and read the `error` message in the JSON. Common causes: a tab renamed, a required header missing, or a new deployment URL not copied into `api.js`. |
+| "We couldn't load …" | The API returned an error or the URL is wrong. The JSON only says `Could not load data`; the real reason is in Apps Script → **Executions** (open the failed `doGet` run). Common causes: a tab renamed (reopen the sheet to re-create it), or a new deployment URL not copied into `api.js`. |
 | Header/footer missing locally | The file was opened directly. Use `npx serve` (§8). |
 | Old favicon still showing | Browsers cache favicons. Hard refresh (Cmd+Shift+R) or use a private window. |
 
@@ -308,7 +304,7 @@ Then open http://localhost:4000. `serve` maps `/events` to `events.html` and sho
 - **Committee page: office bearers only, or every member?** Still being discussed (Review 3). Points raised: members change more often than office bearers; people could opt out with the Show checkbox; first name plus appointment was suggested (e.g. "Fan Shuen, Chairperson"). Whatever is decided, just list those people in the Committee tab.
 - On tablets wider than 800px there's no hover, so the "About us" drop-down doesn't open by touch; Committee is still reachable from the About page and the footer.
 - If member profiles come back, the removed code is in git history before the Review 3 commit (`member.html`, `static/scripts/member.js`, the `member` request in `code.gs`).
-- **Future: keep the sheet data always ready (agreed, not built yet).** Most of the ~7 s wait when the 5-minute cache expires is Google starting the script and opening the spreadsheet, not reading cells (measured 16 Nov 2026: gallery ~7.2 s rebuild vs ~1.8 s cached; even the small Committee tab takes ~7 s). Plan: raise `CACHE_SECONDS` to 6 hours (the CacheService maximum) and add Apps Script triggers that rebuild all four cached responses every few minutes and on every sheet edit, so visitors always get the ~1.8 s cached copy and edits appear within seconds (no `nocache=1` links needed). Needs: new `code.gs` (a `warmCache()` function + a `setUpTriggers()` function), redeploy, then run `setUpTriggers` once in the editor and approve permissions. Going below ~1.8 s would need a copy of the data saved alongside the website (e.g. a scheduled GitHub Action).
+- **Future: keep the sheet data always ready (agreed, not built yet).** Most of the ~7 s wait when the 5-minute cache expires is Google starting the script and opening the spreadsheet, not reading cells (measured 16 Nov 2026: gallery ~7.2 s rebuild vs ~1.8 s cached; even the small Committee tab takes ~7 s). Plan: raise `CACHE_SECONDS` to 6 hours (the CacheService maximum) and add Apps Script triggers that rebuild all four cached responses every few minutes and on every sheet edit, so visitors always get the ~1.8 s cached copy and edits appear within seconds (no manual refresh needed). Needs: new `code.gs` (a `setUpTriggers()` function whose triggers call the existing `refreshWebsite()` / `buildAndCache_()`), redeploy, then run `setUpTriggers` once in the editor and approve permissions. Going below ~1.8 s would need a copy of the data saved alongside the website (e.g. a scheduled GitHub Action).
 - The old `kenneth` branch can be deleted.
 - Photo consent: the Home and About photos show committee members; the Collaborate photo shows children. Confirm consent before launch (asked in Website Review 2).
 - `README.md` has a quick start and the sheet columns `code.gs` creates; `ARCHITECTURE.md` covers architecture, services, security and rollback. This file remains the full guide.
