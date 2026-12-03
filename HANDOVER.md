@@ -6,7 +6,7 @@ Last updated: 16 Nov 2026
 > - **`main` is an older copy.** It hasn't had the latest work merged in yet.
 > - **All edits are on `staging`.** Make new changes there; GitHub Pages is currently serving `staging` for testing.
 > - **Website Review 3 is applied on `staging`** (16 Nov 2026): member profiles removed, scrolling banner removed, "Get involved" menu link, Committee under "About us", home page slideshow, two sign-up buttons per event, new fonts, wording changes. See §11 for what was decided.
-> - **The deployed Apps Script is behind the repo's `code.gs`** (as of 3 Dec 2026). The repo version adds the sheet's **Website** menu (refresh / set up columns), stops visitors forcing a fresh sheet read (`nocache=1` removed), stops visitor requests changing the sheet, and hides internal error details. A **new deployment** (new URL) is planned: update `API_URL` in `api.js` and the URL in §4 when it happens, and archive the old deployment only after the site is switched.
+> - **Apps Script: new deployment live** (3 Dec 2026, `code.gs` as of commit 1a0d919). The site uses the new `/exec` URL in §4. The sheet has a **Website** menu: Refresh website now / Set up tabs and columns. `nocache=1` no longer exists.
 > - **Still open from Review 3:** who appears on the Committee page (office bearers only, or every member). The site shows whoever is listed in the Committee tab with Show ticked, so this is a content decision, not a code change.
 
 This note is for whoever maintains the website next. It covers how the site is built, how events, the gallery and the committee are managed through Google Sheets, the decisions we made and why, and the usual tasks.
@@ -94,7 +94,7 @@ Defined as CSS variables at the top of `static/styles/styles.css`: `--purple #2c
 Set in `static/scripts/api.js` as `API_URL`. Current value:
 
 ```
-https://script.google.com/macros/s/AKfycbyZ_Sp_VuXyBVqNtekwKcshiGuwXohG6PH-J7k9gnOFOteFzzNzm_lpIbJFLZr7Hyd3/exec
+https://script.google.com/macros/s/AKfycbwvWQosvBGdOHb0EVY2S6C7hFO1VAl_Z7dCdtaaThWPEWusecZN8fIVViujuuCEDxRY/exec
 ```
 
 | Request | Returns |

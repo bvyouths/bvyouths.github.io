@@ -7,7 +7,7 @@
      <script src="/static/scripts/api.js"></script>
    ========================================================== */
 window.BVYN = (function () {
-    var API_URL = 'https://script.google.com/macros/s/AKfycbyZ_Sp_VuXyBVqNtekwKcshiGuwXohG6PH-J7k9gnOFOteFzzNzm_lpIbJFLZr7Hyd3/exec';
+    var API_URL = 'https://script.google.com/macros/s/AKfycbwvWQosvBGdOHb0EVY2S6C7hFO1VAl_Z7dCdtaaThWPEWusecZN8fIVViujuuCEDxRY/exec';
 
     function el(tag, className, text) {
         var node = document.createElement(tag);
